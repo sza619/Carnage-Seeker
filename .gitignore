@@ -71,3 +71,9 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/**
 *.slnx
+
+# Raw generated art; cleaned copies live in Assets/images
+/incoming/
+
+# Unity Android native build cache
+/.utmp/

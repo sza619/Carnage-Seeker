@@ -8,18 +8,23 @@ public class CameraFollow : MonoBehaviour
     public BoxCollider2D mapBounds;
 
     static float shake;
+    static Vector2 kick;
 
     private Camera mainCam;
     private Vector3 basePos;
 
-    /// <summary>Kicks the camera; strength is in world units.</summary>
+    /// <summary>Random shake; strength is in world units.</summary>
     public static void Shake(float strength) => shake = Mathf.Max(shake, strength);
+
+    /// <summary>Small push in one direction, e.g. recoil.</summary>
+    public static void Kick(Vector2 offset) => kick += offset;
 
     private void Start()
     {
         mainCam = GetComponent<Camera>();
         basePos = transform.position;
         shake = 0f;
+        kick = Vector2.zero;
     }
 
     void LateUpdate()
@@ -34,9 +39,11 @@ public class CameraFollow : MonoBehaviour
             ClampAxis(p.y, map.min.y + halfHeight, map.max.y - halfHeight),
             basePos.z);
 
-        basePos = Vector3.Lerp(basePos, ClampToMap(followTransform.position), 1f - Mathf.Exp(-FollowSpeed * Time.deltaTime));
-        transform.position = ClampToMap(basePos + (Vector3)(Random.insideUnitCircle * shake));
-        shake = Mathf.MoveTowards(shake, 0f, Time.deltaTime * 0.6f);
+        float dt = Time.unscaledDeltaTime;
+        basePos = Vector3.Lerp(basePos, ClampToMap(followTransform.position), 1f - Mathf.Exp(-FollowSpeed * dt));
+        transform.position = ClampToMap(basePos + (Vector3)(Random.insideUnitCircle * shake + kick));
+        shake = Mathf.MoveTowards(shake, 0f, dt * 0.6f);
+        kick = Vector2.Lerp(kick, Vector2.zero, 1f - Mathf.Exp(-20f * dt));
     }
 
     // Centres the view when the screen is wider than the map

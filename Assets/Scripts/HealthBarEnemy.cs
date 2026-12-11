@@ -22,6 +22,7 @@ public class HealthBarEnemy : MonoBehaviour
 
     void LateUpdate()
     {
+        // The parent may rotate, so follow its position rather than its transform
         slider.transform.position = cam.WorldToScreenPoint(transform.parent.position + Offset);
     }
 }

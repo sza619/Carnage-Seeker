@@ -3,7 +3,8 @@ using UnityEngine;
 
 public class Shooting : MonoBehaviour
 {
-    const float PowerActiveTime = 3f;
+    const float OverdriveTime = 4f;
+    const float TripleSpread = 12f;
 
     public float bulletForce = 20f;
     public GameObject bluebulletPrefab;
@@ -14,39 +15,44 @@ public class Shooting : MonoBehaviour
     int shotsFired;
     float timeToFire;
     float reloadStart;
-    float powerStart = -100f;
+    float overdriveStart = -100f;
     Camera cam;
+    Color trailColor;
+    Material trailMaterial;
 
-    // Read by the on-screen controls
+    // Read by the HUD and the on-screen controls
     public int ClipSize => PlayerStats.playerClipSize;
     public int AmmoLeft => Mathf.Max(0, ClipSize - shotsFired);
     public bool IsReloading { get; private set; }
     public float ReloadProgress => Mathf.Clamp01((Time.time - reloadStart) / PlayerStats.playerReloadTime);
-    public bool IsPoweredUp => Time.time - powerStart < PowerActiveTime;
-    // The power-up costs a life, so never let it take the last one
-    public bool CanPowerUp => PlayerStats.playerHealth > 1
-        && Time.time - powerStart >= PowerActiveTime + PlayerStats.playerPowerUpCooldown;
-    // Drains while active, refills during the cooldown
+    public bool IsPoweredUp => Time.time - overdriveStart < OverdriveTime;
+    public bool CanPowerUp => !IsPoweredUp && PowerUps.OverdriveCharge >= PlayerStats.playerOverdriveKills;
+    /// <summary>Fills up with kills, then drains while overdrive is running.</summary>
     public float PowerProgress => IsPoweredUp
-        ? 1f - (Time.time - powerStart) / PowerActiveTime
-        : Mathf.Clamp01((Time.time - powerStart - PowerActiveTime) / PlayerStats.playerPowerUpCooldown);
+        ? 1f - (Time.time - overdriveStart) / OverdriveTime
+        : Mathf.Clamp01(PowerUps.OverdriveCharge / (float)PlayerStats.playerOverdriveKills);
 
     void Start()
     {
         cam = Camera.main;
+        trailColor = GameSettings.CurrentSkin.color;
+        trailMaterial = new Material(Shader.Find("Sprites/Default"));
     }
 
     void Update()
     {
-        if (PauseMenus.GameIsPaused) return;
+        if (PauseMenus.GameIsPaused || UpgradeScreen.IsOpen) return;
 
         if (GameInput.Power && CanPowerUp)
         {
             GameObject effect = Instantiate(activatePowerUp, transform.position, Quaternion.identity, transform);
             effect.GetComponent<ParticleSystem>().Play();
-            Destroy(effect, PowerActiveTime);
-            powerStart = Time.time;
-            PlayerStats.playerHealth -= 1;
+            Destroy(effect, OverdriveTime);
+            overdriveStart = Time.time;
+            PowerUps.OverdriveCharge = 0;
+            SFX.Play(SFX.PowerUp);
+            Juice.Ring(transform.position, UIKit.Orange, 0.5f, 4f, 0.5f);
+            Haptics.Pulse(60);
         }
 
         if (IsReloading) return;
@@ -57,26 +63,54 @@ public class Shooting : MonoBehaviour
             return;
         }
 
+        float rate = PlayerStats.playerFireRate * (PowerUps.Rapid ? 2.2f : 1f) * (IsPoweredUp ? 1.5f : 1f);
         if (GameInput.Fire && Time.time > timeToFire)
         {
-            timeToFire = Time.time + 1f / PlayerStats.playerFireRate;
+            timeToFire = Time.time + 1f / rate;
             Shoot();
-            if (IsPoweredUp) shotsFired = 0; // free ammo while powered up
-            else shotsFired++;
+            // Ammo is free while overdrive or rapid fire is running
+            if (!IsPoweredUp && !PowerUps.Rapid) shotsFired++;
         }
     }
 
     void Shoot()
     {
         SFX.PlaySound("firing");
+        Vector2 aim = AimDirection();
+        Juice.Flash(firePoint.position, new Color(0.6f, 1f, 1f, 0.9f), 0.45f);
+        CameraFollow.Kick(-aim * 0.06f);
 
-        float dmg = PlayerStats.playerDamage;
-        if (IsPoweredUp) dmg *= 3f;
-        if (Random.Range(0, 100) < PlayerStats.playerCritChance) dmg *= Random.Range(2f, 3f);
+        if (PowerUps.Triple)
+        {
+            Fire(Quaternion.Euler(0, 0, TripleSpread) * aim);
+            Fire(Quaternion.Euler(0, 0, -TripleSpread) * aim);
+        }
+        Fire(aim);
+    }
+
+    void Fire(Vector2 direction)
+    {
+        float dmg = PlayerStats.playerDamage * (IsPoweredUp ? 2.5f : 1f);
+        bool crit = Random.Range(0, 100) < PlayerStats.playerCritChance;
+        if (crit) dmg *= Random.Range(2f, 2.5f);
 
         GameObject bullet = Instantiate(bluebulletPrefab, firePoint.position, firePoint.rotation);
-        bullet.GetComponent<Bullet>().damage = (int)dmg;
-        bullet.GetComponent<Rigidbody2D>().AddForce(AimDirection() * bulletForce, ForceMode2D.Impulse);
+        var b = bullet.GetComponent<Bullet>();
+        b.damage = dmg;
+        b.crit = crit;
+        if (IsPoweredUp) bullet.GetComponent<SpriteRenderer>().color = new Color(1f, 0.8f, 0.3f);
+        bullet.GetComponent<Rigidbody2D>().AddForce(direction * bulletForce, ForceMode2D.Impulse);
+
+        // The bullet prefab already carries a TrailRenderer: restyle it in the robot's colour
+        var trail = bullet.GetComponent<TrailRenderer>();
+        if (!trail) trail = bullet.AddComponent<TrailRenderer>();
+        trail.material = trailMaterial;
+        trail.time = 0.1f;
+        trail.widthMultiplier = 0.12f;
+        trail.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, 0f);
+        trail.startColor = new Color(trailColor.r, trailColor.g, trailColor.b, 0.7f);
+        trail.endColor = new Color(trailColor.r, trailColor.g, trailColor.b, 0f);
+        trail.sortingOrder = 4;
     }
 
     // The barrel sits on the robot's right arm, so shooting straight ahead passes to the side

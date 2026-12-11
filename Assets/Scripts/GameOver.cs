@@ -10,11 +10,16 @@ public class GameOver : MonoBehaviour
 
     void Start()
     {
-        int seconds = Mathf.FloorToInt(GameSettings.LastTime);
-        scoreText.text = "Score: " + GameSettings.LastScore + (GameSettings.LastWasRecord
+        var run = GameSettings.LastRun;
+        if (run == null) return; // opened directly in the editor
+        scoreText.text = "Score: " + run.score + (GameSettings.LastWasRecord
             ? "  <color=#FFAC00>NEW BEST!</color>"
             : "  <color=#AAAAAA>Best: " + GameSettings.HighScore + "</color>");
-        timeText.text = $"Survival Time: {seconds / 60}:{seconds % 60:00}";
+        timeText.enableAutoSizing = true;
+        timeText.fontSizeMax = timeText.fontSize;
+        timeText.text = $"Level {run.level}   <color=#AAAAAA>|</color>   {run.seconds / 60}:{run.seconds % 60:00}   "
+            + $"<color=#AAAAAA>|</color>   <color=#FFD84D>+{GameSettings.LastCoins} coins</color>"
+            + (GameSettings.LastRank > 0 && !GameSettings.LastWasRecord ? $"   <color=#AAAAAA>|</color>   #{GameSettings.LastRank}" : "");
     }
 
     void Update()

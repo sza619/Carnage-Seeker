@@ -1,15 +1,13 @@
-using System.Collections;
-using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro; 
-
 
 public class ScoreCounter : MonoBehaviour
 {
     public static ScoreCounter instance;
     public int score = 0;
     public TMP_Text scoreText;
+
+    float pop;
 
     private void Awake()
     {
@@ -18,12 +16,20 @@ public class ScoreCounter : MonoBehaviour
 
     void Start()
     {
-        scoreText.text = "Score:" + score.ToString();
+        scoreText.text = "Score: 0";
+        GameHud.Outlined(scoreText);
     }
 
-    public void AddPoint()
+    public void AddPoints(int points)
     {
-        score += 1;
-        scoreText.text = "Score:" + score.ToString();
+        score += points;
+        scoreText.text = "Score: " + score;
+        pop = 1f;
+    }
+
+    void Update()
+    {
+        pop = Mathf.MoveTowards(pop, 0f, Time.unscaledDeltaTime * 5f);
+        scoreText.transform.localScale = Vector3.one * (1f + 0.25f * pop * pop);
     }
 }

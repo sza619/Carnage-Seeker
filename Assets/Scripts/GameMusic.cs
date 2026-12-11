@@ -5,6 +5,9 @@ public class GameMusic : MonoBehaviour
 {
     public static GameMusic instance;
 
+    AudioSource source;
+    float baseVolume;
+
     private void Awake()
     {
         if (instance != null)
@@ -14,12 +17,15 @@ public class GameMusic : MonoBehaviour
         }
         instance = this;
         DontDestroyOnLoad(gameObject);
+        source = GetComponent<AudioSource>();
+        baseVolume = source.volume;
         ApplySettings();
     }
 
     public static void ApplySettings()
     {
-        if (instance != null)
-            instance.GetComponent<AudioSource>().mute = !GameSettings.MusicOn;
+        if (instance == null) return;
+        instance.source.mute = !GameSettings.MusicOn;
+        instance.source.volume = instance.baseVolume * GameSettings.MusicVolume;
     }
 }

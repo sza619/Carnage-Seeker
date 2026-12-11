@@ -15,7 +15,7 @@ public class PauseMenus : MonoBehaviour
     void Update()
     {
         // Escape is also the Android back button
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (Input.GetKeyDown(KeyCode.Escape) && !UpgradeScreen.IsOpen)
         {
             if (GameIsPaused) Resume();
             else Pause();
@@ -25,13 +25,13 @@ public class PauseMenus : MonoBehaviour
     // Phone call, home button, app switcher...
     void OnApplicationPause(bool paused)
     {
-        if (paused && !GameIsPaused) Pause();
+        if (paused && !GameIsPaused && !UpgradeScreen.IsOpen) Pause();
     }
 
     public void Resume()
     {
         pauseMenuUI.SetActive(false);
-        Time.timeScale = 1f;
+        if (!UpgradeScreen.IsOpen) Time.timeScale = 1f;
         GameIsPaused = false;
     }
 

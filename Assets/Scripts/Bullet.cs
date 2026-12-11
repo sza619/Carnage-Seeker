@@ -3,7 +3,8 @@ using UnityEngine;
 public class Bullet : MonoBehaviour
 {
     public GameObject hitEffect;
-    public int damage = 1;
+    public float damage = 10f;
+    public bool crit;
 
     void Start()
     {
@@ -15,7 +16,7 @@ public class Bullet : MonoBehaviour
         var enemy = collision.collider.GetComponent<Enemy>();
         if (enemy)
         {
-            enemy.TakeHit(damage);
+            enemy.TakeHit(damage, crit);
         }
         GameObject effect = Instantiate(hitEffect, transform.position, Quaternion.identity);
         Destroy(gameObject);
