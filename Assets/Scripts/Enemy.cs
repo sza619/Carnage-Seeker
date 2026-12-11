@@ -19,6 +19,7 @@ public class Enemy : MonoBehaviour
     public GameObject projectile;
 
     public EnemyType Type { get; private set; }
+    bool droppedHalfway;
     public bool IsBoss => Type.kind == EnemyKind.Boss;
 
     Transform player;
@@ -86,6 +87,11 @@ public class Enemy : MonoBehaviour
         {
             Die(true);
             return;
+        }
+        if (IsBoss && !droppedHalfway && Hitpoints < MaxHitpoints * 0.5f)
+        {
+            droppedHalfway = true; // a breather halfway through the fight
+            Pickup.Drop(PickupKind.Health, transform.position, 12f);
         }
         StartCoroutine(Flash());
     }
@@ -165,13 +171,13 @@ public class Enemy : MonoBehaviour
             case EnemyKind.Tank:
                 Face(dir, 1.5f);
                 if (distance > 2.2f) Move(dir * speed);
-                if (Ready()) StartCoroutine(Burst(3, 0.18f, 4.2f, new Color(1f, 0.6f, 0.2f)));
+                if (Ready()) StartCoroutine(Burst(3, 0.22f, 3.6f, new Color(1f, 0.6f, 0.2f)));
                 break;
 
             case EnemyKind.Boss:
                 spin += 15f * Time.deltaTime;
                 transform.rotation = Quaternion.Euler(0, 0, spin);
-                Hover(dir, distance, 3.6f, 0.6f);
+                Hover(dir, distance, 5.5f, 0.6f); // keeps its distance so its patterns can be read and dodged
                 if (Ready()) StartCoroutine(BossAttack());
                 break;
         }
@@ -183,7 +189,7 @@ public class Enemy : MonoBehaviour
         fireTimer -= Time.deltaTime;
         if (fireTimer > 0f || !OnScreen()) return false;
         fireTimer = fireInterval;
-        if (IsBoss && Hitpoints < MaxHitpoints * 0.5f) fireTimer *= 0.7f; // angrier when hurt
+        if (IsBoss && Hitpoints < MaxHitpoints * 0.5f) fireTimer *= 0.8f; // angrier when hurt
         return true;
     }
 
@@ -273,21 +279,21 @@ public class Enemy : MonoBehaviour
         switch (pattern++ % 4)
         {
             case 0: // ring
-                for (int i = 0; i < 16; i++)
-                    Shoot(Quaternion.Euler(0, 0, i * 22.5f + spin) * Vector2.up, 2.8f, red);
+                for (int i = 0; i < 12; i++)
+                    Shoot(Quaternion.Euler(0, 0, i * 30f + spin) * Vector2.up, 2.4f, red);
                 break;
             case 1: // aimed spreads
-                for (int k = 0; k < 3 && !dead; k++)
+                for (int k = 0; k < 2 && !dead; k++)
                 {
                     Fan(AimDirection(), 3, 30f, 4f, new Color(1f, 0.6f, 0.2f));
                     yield return new WaitForSeconds(0.35f);
                 }
                 break;
             case 2: // spiral
-                for (int i = 0; i < 24 && !dead; i++)
+                for (int i = 0; i < 14 && !dead; i++)
                 {
-                    Shoot(Quaternion.Euler(0, 0, i * 37f) * Vector2.up, 3.2f, new Color(1f, 0.4f, 0.9f));
-                    yield return new WaitForSeconds(0.05f);
+                    Shoot(Quaternion.Euler(0, 0, i * 37f) * Vector2.up, 2.8f, new Color(1f, 0.4f, 0.9f));
+                    yield return new WaitForSeconds(0.08f);
                 }
                 break;
             case 3: // calls for backup

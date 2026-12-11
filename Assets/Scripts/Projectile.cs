@@ -9,6 +9,7 @@ public class Projectile : MonoBehaviour
     public float speed;
 
     Vector2 direction;
+    public Vector2 Direction => direction;
     float dies;
 
     /// <summary>Fires a copy of the prefab. A glow underneath keeps it readable on any background.</summary>
@@ -42,19 +43,23 @@ public class Projectile : MonoBehaviour
             direction = ((Vector2)GameObject.FindGameObjectWithTag("Player").transform.position - (Vector2)transform.position).normalized;
     }
 
+    // Bullets only hurt when they reach the robot's core, not the edge of its sprite.
+    // A forgiving hitbox makes near misses feel like skill instead of bad luck.
+    const float CoreRadius = 0.3f;
+    static Transform player;
+
     void Update()
     {
         transform.position += (Vector3)(direction * speed * Time.deltaTime);
+        if (!player) { var go = GameObject.FindGameObjectWithTag("Player"); if (go) player = go.transform; }
+        if (player && ((Vector2)(player.position - transform.position)).sqrMagnitude < CoreRadius * CoreRadius)
+        {
+            PlayerStats.TakeHit();
+            Destroy(gameObject);
+            return;
+        }
         if (Time.time > dies || !LevelManagement.InMap(transform.position, 1f))
             Destroy(gameObject);
     }
 
-    void OnTriggerEnter2D(Collider2D other)
-    {
-        if (other.CompareTag("Player"))
-        {
-            PlayerStats.TakeHit();
-            Destroy(gameObject);
-        }
-    }
 }

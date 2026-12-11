@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -122,23 +123,23 @@ public class LevelManagement : MonoBehaviour
             GameHud.Banner("WARNING", "MOTHERSHIP INCOMING", new Color(1f, 0.25f, 0.25f), 2.5f);
             SFX.Play(SFX.Alarm, 0.8f);
             yield return new WaitForSeconds(2f);
-            Boss = Spawn(EnemyKind.Boss, (1f + 0.5f * (bossNumber - 1)) * DiffHp);
-            float nextEscort = Time.time + 6f;
+            Boss = Spawn(EnemyKind.Boss, (1f + 0.6f * (bossNumber - 1)) * DiffHp);
+            float nextEscort = Time.time + 10f;
             while (Boss != null && !HPRemaining.IsDying)
             {
-                if (Time.time > nextEscort && Enemy.Alive.Count < 3)
+                if (Time.time > nextEscort && Enemy.Alive.Count < 2)
                 {
                     Spawn(EnemyKind.Scout, HpScale);
-                    nextEscort = Time.time + 7f;
+                    nextEscort = Time.time + 12f;
                 }
                 yield return null;
             }
             yield break;
         }
 
-        KillsNeeded = Mathf.Min(6 + 2 * (Level - 1), 22);
+        KillsNeeded = Mathf.Min(6 + Mathf.RoundToInt(1.5f * (Level - 1)), 20 + Late);
         float interval = Mathf.Max(1f, 2.6f * Mathf.Pow(0.93f, Level - 1)) * DiffSpawn;
-        int maxAlive = Mathf.Min(3 + Level, 10);
+        int maxAlive = Mathf.Min(3 + (Level + 1) / 2 + Late / 3, 10);
         var newcomer = NewEnemy(Level);
         bool introduced = newcomer == null;
         float next = Time.time + 0.5f;
@@ -148,6 +149,7 @@ public class LevelManagement : MonoBehaviour
             if (Time.time >= next && Enemy.Alive.Count < Mathf.Min(maxAlive, remaining))
             {
                 var kind = introduced ? NextKind() : newcomer.kind;
+                if (Enemy.Alive.Count(e => e.Type.kind == kind) >= MaxAliveOf(kind)) kind = EnemyKind.Scout;
                 introduced = true;
                 Spawn(kind, HpScale);
                 next = Time.time + interval * Random.Range(0.8f, 1.2f);
@@ -156,8 +158,23 @@ public class LevelManagement : MonoBehaviour
         }
     }
 
-    static float HpScale => DiffHp * (1f + 0.07f * (Level - 1));
-    static float FireScale => DiffFire * Mathf.Min(1.6f, 1f + 0.04f * (Level - 1));
+    // Heavy hitters are capped so a level never turns into a wall of tanks.
+    // On its debut level a newcomer appears one at a time.
+    static int MaxAliveOf(EnemyKind kind)
+    {
+        bool debut = EnemyType.Get(kind).unlockLevel == Level;
+        return kind switch
+        {
+            EnemyKind.Tank => debut ? 1 : Level < 12 ? 2 : 3,
+            EnemyKind.Sniper or EnemyKind.Spreader => debut ? 1 : Level < 12 ? 2 : 3,
+            _ => 99,
+        };
+    }
+
+    // Gentle for the first nine levels, then it keeps climbing so upgrades can't make a run endless
+    static int Late => Mathf.Max(0, Level - 9);
+    static float HpScale => DiffHp * (1f + 0.07f * (Level - 1) + 0.12f * Late);
+    static float FireScale => DiffFire * Mathf.Min(2.2f, 1f + 0.04f * (Level - 1) + 0.05f * Late);
 
     // Shuffled bag so the mix stays varied; common enemies appear more often
     EnemyKind NextKind()
@@ -168,7 +185,7 @@ public class LevelManagement : MonoBehaviour
             {
                 if (t.kind == EnemyKind.Boss || t.unlockLevel > Level) continue;
                 int weight = t.kind switch { EnemyKind.Scout => 4, EnemyKind.Rusher => 3, EnemyKind.Tank => 1, _ => 2 };
-                if (t.unlockLevel == Level) weight += 2; // show off the newcomer
+                if (t.unlockLevel == Level) weight += 1; // show off the newcomer
                 for (int i = 0; i < weight; i++) spawnBag.Add(t.kind);
             }
         }
@@ -202,8 +219,8 @@ public class LevelManagement : MonoBehaviour
 
     public static void SummonEscort(Vector2 near)
     {
-        if (I == null || Enemy.Alive.Count >= 5) return;
-        for (int i = 0; i < 2; i++)
+        if (I == null || Enemy.Alive.Count >= 3) return;
+        for (int i = 0; i < 1; i++)
         {
             var e = Instantiate(I.enemyPrefab, ClampToMap(near + Random.insideUnitCircle.normalized * 2f, 1.5f), Quaternion.identity)
                 .GetComponent<Enemy>();

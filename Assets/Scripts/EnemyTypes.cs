@@ -30,10 +30,10 @@ public class EnemyType
             color = new Color(1f, 0.9f, 0.2f) },
         new EnemyType { kind = EnemyKind.Tank, name = "TANK", blurb = "Heavy armour, burst fire. Don't let it get close.",
             sprite = "Enemies/enemy_tank",
-            size = 1.3f, hp = 140, speed = 0.8f, fireInterval = 3f, score = 40, coins = 4, unlockLevel = 7,
+            size = 1.3f, hp = 110, speed = 0.8f, fireInterval = 3.4f, score = 40, coins = 4, unlockLevel = 7,
             color = new Color(1f, 0.55f, 0.1f) },
         new EnemyType { kind = EnemyKind.Boss, name = "MOTHERSHIP", blurb = "", sprite = "Enemies/boss_mothership",
-            size = 3f, hp = 500, speed = 1f, fireInterval = 2.3f, score = 300, coins = 25, unlockLevel = 3,
+            size = 3f, hp = 300, speed = 1f, fireInterval = 3.2f, score = 300, coins = 25, unlockLevel = 3,
             color = new Color(1f, 0.15f, 0.2f) },
     };
 
