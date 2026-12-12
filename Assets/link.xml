@@ -1,0 +1,5 @@
+<!-- Code stripping is set to High for small builds. Keep all of the game's own code anyway:
+     it is tiny, and some of it is only reached through Unity callbacks and JsonUtility. -->
+<linker>
+  <assembly fullname="Assembly-CSharp" preserve="all" />
+</linker>
