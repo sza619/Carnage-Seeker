@@ -75,7 +75,7 @@ public class HPRemaining : MonoBehaviour
     IEnumerator Die()
     {
         IsDying = true;
-        GameSettings.FinishRun(ScoreCounter.instance.score, LevelManagement.RunTime, LevelManagement.Level, LevelManagement.RunCoins);
+        GameSettings.FinishRun(ScoreCounter.instance.score, LevelManagement.RunTime, LevelManagement.Level, LevelManagement.BankedCoins, BotPlayer.UsedThisRun);
         SFX.PlaySound("playerDeath");
         SFX.Play(SFX.BigExplode, 0.7f);
         CameraFollow.Shake(0.4f);

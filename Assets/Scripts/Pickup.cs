@@ -4,6 +4,7 @@ using UnityEngine;
 public class Pickup : MonoBehaviour
 {
     PickupKind kind;
+    public PickupKind Kind => kind;
     float born, life;
     Vector2 home, velocity;
     SpriteRenderer sprite;

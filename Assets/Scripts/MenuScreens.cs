@@ -16,6 +16,7 @@ public class MenuScreens : MonoBehaviour
     void Start()
     {
         canvas = UIKit.NewCanvas("MenuScreens", 5);
+        BotPlayer.Enabled = false; // AUTO carries over restarts, not trips back to the menu
         Hook("OptionButton", ShowOptions);
         Hook("GarageButton", ShowGarage);
         Hook("ScoresButton", ShowScores);
@@ -54,7 +55,7 @@ public class MenuScreens : MonoBehaviour
 
     void ShowOptions()
     {
-        var p = NewScreen("OPTIONS", new Vector2(620, 500));
+        var p = NewScreen("OPTIONS", new Vector2(620, 560));
         UIKit.Slider(p, "MUSIC", 150, GameSettings.MusicOn ? GameSettings.MusicVolume : 0f, v =>
         {
             GameSettings.MusicVolume = v;
@@ -74,8 +75,9 @@ public class MenuScreens : MonoBehaviour
         UIKit.Slider(p, "STICK SIZE", -50, GameSettings.StickSize, v => GameSettings.StickSize = v, 0.75f, 1.35f);
         UIKit.Choice(p, "AIM STICK", -100, new[] { "LEFT", "RIGHT" }, GameSettings.LeftHanded ? 0 : 1,
             i => GameSettings.LeftHanded = i == 0);
-        var note = UIKit.Text("Note", p, "Difficulty applies from your next game", 16, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Center, false);
-        note.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 72), new Vector2(560, 24));
+        UIKit.Choice(p, "TUTORIAL", -150, new[] { "OFF", "ON" }, Tutorial.Done ? 0 : 1, i => Tutorial.Done = i == 0);
+        var note = UIKit.Text("Note", p, "Difficulty and tutorial apply from your next game", 16, new Color(1f, 1f, 1f, 0.45f), TextAlignmentOptions.Center, false);
+        note.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 70), new Vector2(560, 24));
     }
 
     void ShowGarage()
@@ -147,12 +149,12 @@ public class MenuScreens : MonoBehaviour
 
     void ShowScores()
     {
-        var p = NewScreen("HIGH SCORES", new Vector2(720, 500));
+        var p = NewScreen("HIGH SCORES", new Vector2(800, 500));
         var records = GameSettings.Records;
-        string[] heads = { "#", "SCORE", "LEVEL", "TIME", "MODE", "DATE" };
-        float[] xs = { -300, -200, -80, 20, 130, 250 };
+        string[] heads = { "#", "NAME", "SCORE", "LEVEL", "TIME", "MODE", "DATE" };
+        float[] xs = { -350, -240, -100, 0, 90, 190, 300 };
         for (int c = 0; c < heads.Length; c++)
-            Cell(p, heads[c], xs[c], 140, UIKit.Orange, 18);
+            Cell(p, heads[c], xs[c], 140, UIKit.Orange, 18, c == 1 ? 180 : 120);
         if (records.Count == 0)
             Cell(p, "No games yet. Go blow something up!", 0, 40, Color.white, 22, 600);
         for (int i = 0; i < records.Count; i++)
@@ -162,11 +164,12 @@ public class MenuScreens : MonoBehaviour
             var color = last ? UIKit.Accent : i == 0 ? new Color(1f, 0.85f, 0.3f) : Color.white;
             float y = 106 - i * 28;
             Cell(p, (i + 1).ToString(), xs[0], y, color);
-            Cell(p, r.score.ToString(), xs[1], y, color);
-            Cell(p, r.level.ToString(), xs[2], y, color);
-            Cell(p, $"{r.seconds / 60}:{r.seconds % 60:00}", xs[3], y, color);
-            Cell(p, Modes[Mathf.Clamp(r.difficulty, 0, 2)], xs[4], y, color);
-            Cell(p, r.date, xs[5], y, color);
+            Cell(p, string.IsNullOrEmpty(r.name) ? "-" : r.name, xs[1], y, color, 20, 180);
+            Cell(p, r.score.ToString(), xs[2], y, color);
+            Cell(p, r.level.ToString(), xs[3], y, color);
+            Cell(p, $"{r.seconds / 60}:{r.seconds % 60:00}", xs[4], y, color);
+            Cell(p, Modes[Mathf.Clamp(r.difficulty, 0, 2)], xs[5], y, color);
+            Cell(p, r.date, xs[6], y, color);
         }
     }
 

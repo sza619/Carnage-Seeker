@@ -19,6 +19,9 @@ public class GameHud : MonoBehaviour
     Coroutine bannerRoutine;
     float comboShown;
     RectTransform markerLayer;
+    TMP_Text hintText, hintStep, autoLabel, botStatus;
+    Image autoBack, hintBack, botBack;
+    CanvasGroup hint;
     readonly List<Image> markers = new List<Image>();
 
     static GameHud Instance => instance ? instance : instance = Build();
@@ -32,6 +35,18 @@ public class GameHud : MonoBehaviour
             SFX.Play(SFX.Click, step == "GO!" ? 1f : 0.6f);
             yield return new WaitForSeconds(0.75f);
         }
+    }
+
+    /// <summary>Tutorial prompt under the level bar; null hides it.</summary>
+    public static void Hint(string text, string step)
+    {
+        var hud = Instance;
+        hud.hint.alpha = text == null ? 0f : 1f;
+        hud.hintText.text = text ?? "";
+        hud.hintStep.text = step ?? "";
+        if (text != null)
+            hud.hintBack.rectTransform.sizeDelta = new Vector2(hud.hintText.GetPreferredValues(text).x + 60f, 84f);
+        if (text != null) SFX.Play(SFX.Click, 0.5f);
     }
 
     public static void Banner(string title, string sub, Color color, float seconds) =>
@@ -61,6 +76,7 @@ public class GameHud : MonoBehaviour
     {
         coinsText.text = LevelManagement.RunCoins.ToString();
         UpdateMarkers();
+        UpdateBot();
 
         bool boss = LevelManagement.Boss != null;
         bossBar.gameObject.SetActive(boss);
@@ -106,6 +122,29 @@ public class GameHud : MonoBehaviour
         bool on = left > 0f;
         powerIcons[slot].gameObject.SetActive(on);
         if (on) powerTimers[slot].fillAmount = Mathf.Clamp01(left / total);
+    }
+
+    void UpdateBot()
+    {
+        bool on = BotPlayer.Enabled;
+        autoBack.color = on ? new Color(UIKit.Accent.r, UIKit.Accent.g, UIKit.Accent.b, 0.85f) : new Color(0f, 0f, 0f, 0.45f);
+        autoLabel.color = on ? Color.black : Color.white;
+        bool show = on && !UpgradeScreen.IsOpen && !HPRemaining.IsDying;
+        botBack.enabled = show;
+        if (!show)
+        {
+            botStatus.text = "";
+            return;
+        }
+        string status = BotPlayer.PersonInControl
+            ? "<color=#FFAC00>YOU HAVE CONTROL</color>   " + (GameInput.TouchMode ? "let go to hand back" : "stop for a moment to hand back")
+            : "<color=#3CF2C8>BOT PLAYING</color>   " + (GameInput.TouchMode ? "touch a stick to take over" : "move or click to take over  |  B to stop")
+              + "   <color=#AAAAAA>(score won't be saved)</color>";
+        if (status != botStatus.text)
+        {
+            botStatus.text = status;
+            botBack.rectTransform.sizeDelta = new Vector2(botStatus.GetPreferredValues(status).x + 40f, 34f);
+        }
     }
 
     // Dots on the screen edge point at enemies you can't see yet, in each enemy's colour
@@ -198,6 +237,32 @@ public class GameHud : MonoBehaviour
         hud.comboText = Outlined(UIKit.Text("Combo", root, "", 24, Color.white));
         hud.comboText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -112), new Vector2(400, 30));
         hud.comboText.alpha = 0f;
+
+        // Tutorial hint, under the level bar
+        var h = UIKit.Rect("Hint", root).Place(new Vector2(0.5f, 1f), new Vector2(0, -146), new Vector2(900, 84));
+        hud.hint = h.gameObject.AddComponent<CanvasGroup>();
+        hud.hintBack = UIKit.Image("Back", h, Art.RoundedRect, new Color(0f, 0f, 0f, 0.55f));
+        hud.hintBack.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600, 84));
+        hud.hint.alpha = 0f;
+        hud.hint.blocksRaycasts = false;
+        hud.hintStep = Outlined(UIKit.Text("Step", h, "", 18, UIKit.Orange));
+        hud.hintStep.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -8), new Vector2(900, 24));
+        hud.hintText = Outlined(UIKit.Text("Text", h, "", 28, Color.white));
+        hud.hintText.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0, -34), new Vector2(900, 40));
+
+        // AUTO switch for bot mode: next to the pause button on phones, top right on PC (or press B)
+        bool touch = GameInput.TouchMode;
+        hud.autoBack = UIKit.Image("AutoButton", root, Art.RoundedRect, Color.black, true);
+        hud.autoBack.rectTransform.Place(new Vector2(1f, 1f), touch ? new Vector2(-104, -27) : new Vector2(-16, -14), new Vector2(96, 42));
+        hud.autoBack.gameObject.AddComponent<Button>().onClick.AddListener(BotPlayer.Toggle);
+        hud.autoLabel = UIKit.Text("Label", hud.autoBack.transform, "AUTO", 20, Color.white);
+        hud.autoLabel.rectTransform.Stretch();
+        hud.botBack = UIKit.Image("BotStatusBack", root, Art.RoundedRect, new Color(0f, 0f, 0f, 0.6f));
+        hud.botBack.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0, 10), new Vector2(600, 34));
+        hud.botBack.enabled = false;
+        hud.botStatus = Outlined(UIKit.Text("BotStatus", hud.botBack.transform, "", 19, Color.white));
+        hud.botStatus.rectTransform.Place(new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1000, 34));
+        canvas.gameObject.AddComponent<BotPlayer>();
 
         // Desktop only: phones show these on the touch buttons
         if (!GameInput.TouchMode)

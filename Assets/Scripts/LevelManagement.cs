@@ -63,8 +63,10 @@ public class LevelManagement : MonoBehaviour
         background = GetComponent<SpriteRenderer>();
         player = GameObject.FindGameObjectWithTag("Player").transform;
         Level = 1;
-        Kills = KillsNeeded = Combo = RunCoins = 0;
+        Kills = KillsNeeded = Combo = RunCoins = BankedCoins = 0;
         Boss = null;
+        BotPlayer.UsedThisRun = false;
+        Started = false;
     }
 
     void OnDestroy()
@@ -78,6 +80,8 @@ public class LevelManagement : MonoBehaviour
         Level = Mathf.Max(1, StartLevel);
         ShowWorld();
         yield return GameHud.Countdown();
+        Started = true;
+        if (Level == 1 && !Tutorial.Done && !BotPlayer.Enabled) StartCoroutine(Tutorial.Run());
         while (true)
         {
             yield return PlayLevel();
@@ -140,6 +144,7 @@ public class LevelManagement : MonoBehaviour
         }
 
         KillsNeeded = Mathf.Min(6 + Mathf.RoundToInt(1.5f * (Level - 1)), 20 + Late);
+        while (Tutorial.HoldSpawns) yield return null; // let a first-time player find the controls
         float interval = Mathf.Max(1f, 2.6f * Mathf.Pow(0.93f, Level - 1)) * DiffSpawn;
         int maxAlive = Mathf.Min(3 + (Level + 1) / 2 + Late / 3, 10);
         var newcomer = NewEnemy(Level);
@@ -302,9 +307,16 @@ public class LevelManagement : MonoBehaviour
         return PickupKind.Bomb;
     }
 
+    /// <summary>Coins that reached the wallet. Ones the bot picks up don't count, or AUTO would farm the garage.</summary>
+    public static int BankedCoins;
+    /// <summary>The countdown is over and the run is live.</summary>
+    public static bool Started { get; private set; }
+
     public static void AddCoins(int amount)
     {
         RunCoins += amount;
+        if (GameInput.BotDriving) return;
+        BankedCoins += amount;
         GameSettings.Coins += amount;
     }
 

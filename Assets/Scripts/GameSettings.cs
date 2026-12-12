@@ -117,7 +117,7 @@ public static class GameSettings
     public class Record
     {
         public int score, level, seconds, difficulty;
-        public string date;
+        public string date, name;
     }
 
     [Serializable]
@@ -143,21 +143,44 @@ public static class GameSettings
     public static int LastCoins { get; private set; }
     public static int LastRank { get; private set; }
     public static bool LastWasRecord { get; private set; }
+    /// <summary>The bot played part of the last run, so it was kept off the leaderboard.</summary>
+    public static bool LastAssisted { get; private set; }
 
-    public static void FinishRun(int score, float time, int level, int coinsEarned)
+    public static string PlayerName
     {
-        LastWasRecord = score > HighScore;
+        get => PlayerPrefs.GetString("playerName", "");
+        set => PlayerPrefs.SetString("playerName", value);
+    }
+
+    public static void FinishRun(int score, float time, int level, int coinsEarned, bool assisted)
+    {
+        LastAssisted = assisted;
+        LastWasRecord = !assisted && score > HighScore;
         LastCoins = coinsEarned;
         LastRun = new Record
         {
             score = score, level = level, seconds = Mathf.FloorToInt(time),
-            difficulty = (int)Difficulty, date = DateTime.Now.ToString("d MMM"),
+            difficulty = (int)Difficulty, date = DateTime.Now.ToString("d MMM"), name = PlayerName,
         };
+        if (assisted)
+        {
+            LastRank = 0;
+            return;
+        }
         Records.Add(LastRun);
         Records.Sort((a, b) => b.score.CompareTo(a.score));
         LastRank = Records.IndexOf(LastRun) + 1;
         if (Records.Count > 10) Records.RemoveRange(10, Records.Count - 10);
         if (LastRank > 10) LastRank = 0;
+        PlayerPrefs.SetString("records", JsonUtility.ToJson(records));
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>Puts the name typed on the death screen on the last run's leaderboard row.</summary>
+    public static void NameLastRun(string name)
+    {
+        PlayerName = name;
+        if (LastRun != null) LastRun.name = name;
         PlayerPrefs.SetString("records", JsonUtility.ToJson(records));
         PlayerPrefs.Save();
     }
