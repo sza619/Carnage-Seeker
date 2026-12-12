@@ -191,6 +191,15 @@ public static class GameSettings
         records = null;
         AudioListener.volume = 1f;
         Application.targetFrameRate = 60; // mobile defaults to 30
+#if UNITY_ANDROID && !UNITY_EDITOR
+        // A smaller audio buffer makes shots sound when they fire instead of a beat later
+        var audio = AudioSettings.GetConfiguration();
+        if (audio.dspBufferSize > 512)
+        {
+            audio.dspBufferSize = 512;
+            AudioSettings.Reset(audio);
+        }
+#endif
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
     }
 }
