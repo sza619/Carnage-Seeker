@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class PlayerStats : MonoBehaviour
 {
-    const float HitInvulnerability = 1.2f;
+    const float HitInvulnerability = 0.8f;
 
     public static int playerMaxHealth = 4;
     public static float playerDamage = 10f;

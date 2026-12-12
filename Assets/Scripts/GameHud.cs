@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +18,8 @@ public class GameHud : MonoBehaviour
     Shooting shooting;
     Coroutine bannerRoutine;
     float comboShown;
+    RectTransform markerLayer;
+    readonly List<Image> markers = new List<Image>();
 
     static GameHud Instance => instance ? instance : instance = Build();
 
@@ -57,6 +60,7 @@ public class GameHud : MonoBehaviour
     void Update()
     {
         coinsText.text = LevelManagement.RunCoins.ToString();
+        UpdateMarkers();
 
         bool boss = LevelManagement.Boss != null;
         bossBar.gameObject.SetActive(boss);
@@ -104,12 +108,44 @@ public class GameHud : MonoBehaviour
         if (on) powerTimers[slot].fillAmount = Mathf.Clamp01(left / total);
     }
 
+    // Dots on the screen edge point at enemies you can't see yet, in each enemy's colour
+    void UpdateMarkers()
+    {
+        var cam = Camera.main;
+        int used = 0;
+        if (cam != null && !UpgradeScreen.IsOpen)
+        {
+            foreach (var e in Enemy.Alive)
+            {
+                Vector2 vp = cam.WorldToViewportPoint(e.transform.position);
+                if (vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f) continue;
+                // Pull the point back along the line from the screen centre until it sits on the edge
+                Vector2 d = vp - new Vector2(0.5f, 0.5f);
+                float k = Mathf.Min(0.46f / Mathf.Max(Mathf.Abs(d.x), 1e-4f), 0.44f / Mathf.Max(Mathf.Abs(d.y), 1e-4f));
+                Vector2 edge = new Vector2(0.5f, 0.5f) + d * Mathf.Min(1f, k);
+                if (used == markers.Count)
+                    markers.Add(UIKit.Image("Marker", markerLayer, Art.Disc, Color.white));
+                var m = markers[used++];
+                m.gameObject.SetActive(true);
+                m.rectTransform.anchorMin = m.rectTransform.anchorMax = edge;
+                m.rectTransform.anchoredPosition = Vector2.zero;
+                float size = e.IsBoss ? 34f : e.Type.kind == EnemyKind.Tank ? 28f : 20f;
+                float pulse = 1f + 0.15f * Mathf.Sin(Time.time * 8f);
+                m.rectTransform.sizeDelta = Vector2.one * size * pulse;
+                var c = e.Type.color;
+                m.color = new Color(c.r, c.g, c.b, 0.9f);
+            }
+        }
+        for (int i = used; i < markers.Count; i++) markers[i].gameObject.SetActive(false);
+    }
+
     static GameHud Build()
     {
         var canvas = UIKit.NewCanvas("GameHud", 1);
         var hud = canvas.gameObject.AddComponent<GameHud>();
         var root = canvas.transform;
         hud.shooting = FindAnyObjectByType<Shooting>();
+        hud.markerLayer = UIKit.Rect("Markers", root).Stretch();
 
         // Banner in the middle of the screen
         var b = UIKit.Rect("Banner", root).Place(new Vector2(0.5f, 0.5f), new Vector2(0, 110), new Vector2(900, 200));

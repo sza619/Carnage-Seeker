@@ -177,7 +177,7 @@ public class Enemy : MonoBehaviour
             case EnemyKind.Boss:
                 spin += 15f * Time.deltaTime;
                 transform.rotation = Quaternion.Euler(0, 0, spin);
-                Hover(dir, distance, 5.5f, 0.6f); // keeps its distance so its patterns can be read and dodged
+                Hover(dir, distance, Mathf.Max(4.5f, 5.8f - 0.3f * LevelManagement.BossTier), 0.6f); // keeps its distance so its patterns can be read and dodged
                 if (Ready()) StartCoroutine(BossAttack());
                 break;
         }
@@ -276,24 +276,28 @@ public class Enemy : MonoBehaviour
     {
         busy = true;
         Color red = new Color(1f, 0.3f, 0.3f);
+        int tier = LevelManagement.BossTier - 1; // each later Mothership fires more, and faster
         switch (pattern++ % 4)
         {
             case 0: // ring
-                for (int i = 0; i < 12; i++)
-                    Shoot(Quaternion.Euler(0, 0, i * 30f + spin) * Vector2.up, 2.4f, red);
+                int ring = Mathf.Min(14 + 3 * tier, 26);
+                for (int i = 0; i < ring; i++)
+                    Shoot(Quaternion.Euler(0, 0, i * 360f / ring + spin) * Vector2.up, 2.5f + 0.25f * tier, red);
                 break;
             case 1: // aimed spreads
-                for (int k = 0; k < 2 && !dead; k++)
+                for (int k = 0; k < Mathf.Min(3 + tier, 5) && !dead; k++)
                 {
-                    Fan(AimDirection(), 3, 30f, 4f, new Color(1f, 0.6f, 0.2f));
+                    Fan(AimDirection(), tier >= 2 ? 5 : 3, tier >= 2 ? 50f : 30f, 4f + 0.3f * tier, new Color(1f, 0.6f, 0.2f));
                     yield return new WaitForSeconds(0.35f);
                 }
                 break;
             case 2: // spiral
-                for (int i = 0; i < 14 && !dead; i++)
+                int arms = tier >= 1 ? 2 : 1; // a second spiral arm from the second Mothership on
+                for (int i = 0; i < Mathf.Min(18 + 4 * tier, 32) && !dead; i++)
                 {
-                    Shoot(Quaternion.Euler(0, 0, i * 37f) * Vector2.up, 2.8f, new Color(1f, 0.4f, 0.9f));
-                    yield return new WaitForSeconds(0.08f);
+                    for (int a = 0; a < arms; a++)
+                        Shoot(Quaternion.Euler(0, 0, i * 37f + a * 180f) * Vector2.up, 2.9f + 0.2f * tier, new Color(1f, 0.4f, 0.9f));
+                    yield return new WaitForSeconds(0.07f);
                 }
                 break;
             case 3: // calls for backup

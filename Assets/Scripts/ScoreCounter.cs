@@ -18,6 +18,7 @@ public class ScoreCounter : MonoBehaviour
     {
         scoreText.text = "Score: 0";
         GameHud.Outlined(scoreText);
+        scoreText.textWrappingMode = TMPro.TextWrappingModes.NoWrap; // big scores used to wrap onto the level label
     }
 
     public void AddPoints(int points)

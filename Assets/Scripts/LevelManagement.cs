@@ -23,6 +23,8 @@ public class LevelManagement : MonoBehaviour
     public static int Level { get; private set; }
     public static int Kills { get; private set; }
     public static int KillsNeeded { get; private set; }
+    /// <summary>1 for the first Mothership (level 3), 2 for the next (level 6), and so on.</summary>
+    public static int BossTier => Mathf.Max(1, Level / BossEvery);
     public static bool BossLevel => Level % BossEvery == 0;
     public static Enemy Boss { get; private set; }
     public static int Combo { get; private set; }
@@ -123,7 +125,7 @@ public class LevelManagement : MonoBehaviour
             GameHud.Banner("WARNING", "MOTHERSHIP INCOMING", new Color(1f, 0.25f, 0.25f), 2.5f);
             SFX.Play(SFX.Alarm, 0.8f);
             yield return new WaitForSeconds(2f);
-            Boss = Spawn(EnemyKind.Boss, (1f + 0.6f * (bossNumber - 1)) * DiffHp);
+            Boss = Spawn(EnemyKind.Boss, (1f + 0.75f * (bossNumber - 1)) * DiffHp);
             float nextEscort = Time.time + 10f;
             while (Boss != null && !HPRemaining.IsDying)
             {
@@ -148,10 +150,11 @@ public class LevelManagement : MonoBehaviour
             int remaining = KillsNeeded - Kills;
             if (Time.time >= next && Enemy.Alive.Count < Mathf.Min(maxAlive, remaining))
             {
+                bool debut = !introduced;
                 var kind = introduced ? NextKind() : newcomer.kind;
                 if (Enemy.Alive.Count(e => e.Type.kind == kind) >= MaxAliveOf(kind)) kind = EnemyKind.Scout;
                 introduced = true;
-                Spawn(kind, HpScale);
+                Spawn(kind, HpScale, debut); // a newcomer arrives where the player can see it
                 next = Time.time + interval * Random.Range(0.8f, 1.2f);
             }
             yield return null;
@@ -209,10 +212,11 @@ public class LevelManagement : MonoBehaviour
         yield return UpgradeScreen.Choose(Level);
     }
 
-    Enemy Spawn(EnemyKind kind, float hpMultiplier)
+    Enemy Spawn(EnemyKind kind, float hpMultiplier, bool inView = false)
     {
         var type = EnemyType.Get(kind);
-        var enemy = Instantiate(enemyPrefab, SpawnPoint(type.size), Quaternion.identity).GetComponent<Enemy>();
+        var at = inView ? ViewSpawnPoint() : SpawnPoint(type.size);
+        var enemy = Instantiate(enemyPrefab, at, Quaternion.identity).GetComponent<Enemy>();
         enemy.Setup(type, hpMultiplier, FireScale);
         return enemy;
     }
@@ -229,6 +233,15 @@ public class LevelManagement : MonoBehaviour
     }
 
     // Somewhere on the map, a fair distance from the player and not inside a rock
+    // A point near the edge of what the camera shows, so the player sees it arrive
+    Vector2 ViewSpawnPoint()
+    {
+        var cam = Camera.main;
+        float x = Random.value < 0.5f ? 0.25f : 0.75f;
+        Vector2 vp = new Vector2(x, Random.Range(0.3f, 0.7f));
+        return ClampToMap(cam.ViewportToWorldPoint(new Vector3(vp.x, vp.y, 10f)), 1.5f);
+    }
+
     Vector2 SpawnPoint(float size)
     {
         Vector2 best = ClampToMap((Vector2)player.position + Random.insideUnitCircle.normalized * 6f, 1.5f);
